@@ -1,0 +1,121 @@
+name: Build & Publish Release APK (Manual)
+
+# Chỉ chạy thủ công khi bạn bấm "Run workflow" và tự nhập số phiên bản
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Nhập phiên bản Release (ví dụ: v1.0.0 hoặc v1.1.0)'
+        required: true
+        default: 'v1.0.0'
+        type: string
+      release_notes:
+        description: 'Ghi chú phiên bản (tùy chọn)'
+        required: false
+        default: 'Bản phát hành NavBridge Android APK & firmware ESP32.'
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  # Ép GitHub Actions sử dụng Node.js 24 mới nhất để tránh lỗi deprecation
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build-release:
+    name: Build Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Cài đặt Node.js mới nhất (v24)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Cài đặt JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Chuẩn bị Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Chuẩn bị file ký ứng dụng (Keystore)
+        id: keystore
+        env:
+          SECRET_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          # Khôi phục debug.keystore nếu có file base64
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+
+          if [ -n "$SECRET_KEYSTORE_BASE64" ] && [ -n "$SECRET_STORE_PASSWORD" ] && [ -n "$SECRET_KEY_PASSWORD" ]; then
+            echo "Dùng keystore cá nhân từ GitHub Secrets."
+            echo "$SECRET_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
+          else
+            echo "Chưa cấu hình Secrets -> tự tạo keystore ký bản Release để cài đặt ngay."
+            TEMP_PASS="navbridge-release-key"
+            keytool -genkeypair -v \
+              -keystore my-upload-key.jks \
+              -alias upload \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "$TEMP_PASS" \
+              -keypass "$TEMP_PASS" \
+              -dname "CN=NavBridge, OU=Android, O=NavBridge, L=VN, S=VN, C=VN"
+            echo "STORE_PASSWORD=$TEMP_PASS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$TEMP_PASS" >> "$GITHUB_ENV"
+          fi
+          echo "KEYSTORE_PATH=${GITHUB_WORKSPACE}/my-upload-key.jks" >> "$GITHUB_ENV"
+
+      - name: Build file Release APK
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew :app:assembleRelease
+          else
+            gradle :app:assembleRelease
+          fi
+
+      - name: Đóng gói file APK theo phiên bản
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          CLEAN_VERSION=$(echo "$INPUT_VERSION" | tr -d '[:space:]')
+          APK_SOURCE=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          if [ -z "$APK_SOURCE" ]; then
+            echo "Không tìm thấy file APK sau khi build!"
+            exit 1
+          fi
+          mkdir -p release-assets
+          cp "$APK_SOURCE" "release-assets/NavBridge-${CLEAN_VERSION}.apk"
+          if [ -d esp32 ]; then
+            cp esp32/*.ino release-assets/ || true
+          fi
+          ls -lh release-assets/
+          echo "RELEASE_TAG=${CLEAN_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Tạo GitHub Release và đính kèm APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG đã tồn tại -> cập nhật lại file đính kèm."
+            gh release upload "$RELEASE_TAG" release-assets/* --clobber
+          else
+            gh release create "$RELEASE_TAG" release-assets/* \
+              --title "NavBridge ${RELEASE_TAG}" \
+              --notes "${RELEASE_NOTES}"
+          fi

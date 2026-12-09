@@ -1,0 +1,6 @@
+{
+  "name": "NavBridge",
+  "description": "Lightweight Google Maps notification to ESP32 BLE 16x2 LCD navigation bridge with live simulator and payload inspector.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

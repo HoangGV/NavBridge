@@ -1,0 +1,55 @@
+<resources>
+    <string name="app_name">NavBridge</string>
+    <string name="app_subtitle">Maps to ESP32 BLE</string>
+    <string name="notification_listener_label">NavBridge Maps Listener</string>
+
+    <!-- Permission Banner -->
+    <string name="perm_banner_title">Cấp quyền đọc Google Maps</string>
+    <string name="perm_notif_action">Bật quyền Thông báo</string>
+    <string name="perm_ble_action">Cấp quyền BLE</string>
+    <string name="perm_offline_hint">Mô phỏng LCD và sao chép payload vẫn hoạt động khi chưa kết nối ESP32.</string>
+
+    <!-- Section 01: 16x2 LCD Simulator -->
+    <string name="section_lcd_title">01 · 16×2 I2C LCD PREVIEW</string>
+    <string name="source_live">LIVE MAPS</string>
+    <string name="source_simulated">SIMULATED</string>
+    <string name="source_standby">IDLE</string>
+    <string name="lcd_chars_format">%1$d/16 · %2$d/16</string>
+
+    <!-- Section 02: Payload Inspector -->
+    <string name="section_payload_title">02 · BLE UART PAYLOAD</string>
+    <string name="payload_bytes_format">%1$d / 64 B · UTF-8</string>
+    <string name="btn_copy_payload">Copy Payload</string>
+    <string name="btn_copied">Copied</string>
+    <string name="btn_copy_lcd">Copy 2-Line LCD</string>
+    <string name="btn_copied_lcd">LCD Copied</string>
+    <string name="ble_last_write_format">Ghi cuối: %1$s</string>
+    <string name="ble_last_write_none">Ghi cuối: --:--:--</string>
+
+    <!-- Section 03: Simulate Signal & QL Settings -->
+    <string name="section_sim_title">03 · MÔ PHỎNG &amp; CÀI ĐẶT</string>
+    <string name="btn_cycle_next">Tiếp</string>
+    <string name="btn_clear_sim">IDLE</string>
+    <string name="ql_setting_label">Hiển thị Quốc lộ (QL)</string>
+    <string name="ql_mode_street">Tên đường (DIEN BIEN PHU)</string>
+    <string name="ql_mode_code">Mã QL (QL9D)</string>
+
+    <!-- Section 04: BLE Connection -->
+    <string name="section_ble_title">04 · KẾT NỐI BLE</string>
+    <string name="ble_btn_scan_connect">QUÉT &amp; KẾT NỐI</string>
+    <string name="ble_btn_stop_scan">DỪNG QUÉT</string>
+    <string name="ble_btn_disconnect">NGẮT KẾT NỐI</string>
+    <string name="ble_btn_test_send">GỬI THỬ</string>
+    <string name="ble_btn_enable_bt">BẬT BLUETOOTH</string>
+    <string name="ble_esp32_hint">ESP32 cần chạy dịch vụ Nordic UART (tên NAVI-LCD)</string>
+    <string name="ble_pick_device_label">Chọn thiết bị ESP32:</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_ble_status">Quét hoặc ngắt kết nối ESP32 BLE</string>
+    <string name="cd_notif_status">Mở cài đặt quyền truy cập thông báo</string>
+    <string name="cd_copy_payload">Sao chép chuỗi BLE payload</string>
+    <string name="cd_copy_lcd">Sao chép nội dung LCD 2 dòng</string>
+    <string name="cd_cycle_maneuver">Chuyển sang thao tác mô phỏng tiếp theo</string>
+    <string name="cd_ble_icon">Trạng thái kết nối Bluetooth ESP32</string>
+    <string name="cd_notif_icon">Trạng thái quyền đọc thông báo</string>
+</resources>
